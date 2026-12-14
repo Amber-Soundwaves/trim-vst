@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to this project are documented here.
+Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added (0.2.0)
+- Gain control in dB, 0.001 dB resolution, editable value, Shift+drag fine adjustment, double click resets to 0 dB.
+- Configurable view (knob or fader) and range (default ±24 dB, 1–48 dB).
+- Phase invert switch.
+- 20 ms smoothing on gain and polarity changes.
+
+### Added (0.1.0)
+
+### Added
+- Project skeleton: CMake + JUCE 9, pass-through VST3 plug-in with build information in the window.
+- GitHub Actions: format check, Windows and macOS builds, pluginval validation, single `nightly` pre-release.
+- Install scripts for Windows and macOS, documentation.

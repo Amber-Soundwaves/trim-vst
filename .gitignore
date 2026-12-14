@@ -1,0 +1,19 @@
+# Build output
+build/
+cmake-build-*/
+out/
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.user
+*.xcworkspace
+xcuserdata/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Packages
+*.zip

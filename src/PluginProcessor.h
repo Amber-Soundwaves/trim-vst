@@ -1,0 +1,90 @@
+#pragma once
+
+#include <atomic>
+#include <juce_audio_processors/juce_audio_processors.h>
+
+/**
+    Audio processor of the Trim plug-in.
+
+    Host parameters (automatable):
+      - "gain"   : gain in dB, 0.001 dB resolution, host range +/- kMaxRangeDb
+      - "invert" : phase (polarity) inversion
+
+    Configuration (saved in the project, not automatable):
+      - view style: knob or fader
+      - range: the control spans +/- range dB (default 24, 1..kMaxRangeDb)
+*/
+class TrimAudioProcessor final : public juce::AudioProcessor
+{
+  public:
+    enum class ViewStyle
+    {
+        knob = 0,
+        fader = 1
+    };
+
+    static constexpr float kMaxRangeDb = 48.0f;
+    static constexpr float kMinRangeDb = 1.0f;
+    static constexpr float kDefaultRangeDb = 24.0f;
+    static constexpr float kGainStepDb = 0.001f;
+
+    TrimAudioProcessor();
+    ~TrimAudioProcessor() override = default;
+
+    // Lifecycle
+    void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override;
+    bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
+
+    // Real-time audio callback: no allocations, no locks, no I/O in here.
+    void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    using AudioProcessor::processBlock;
+
+    // Editor
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+
+    // Plug-in description
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return false; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 0.0; }
+
+    // Programs (not used)
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram(int) override {}
+    const juce::String getProgramName(int) override { return {}; }
+    void changeProgramName(int, const juce::String&) override {}
+
+    // State, saved in the Cubase project
+    void getStateInformation(juce::MemoryBlock& destData) override;
+    void setStateInformation(const void* data, int sizeInBytes) override;
+
+    // Configuration (message thread)
+    ViewStyle getViewStyle() const { return static_cast<ViewStyle>(viewStyle.load()); }
+    void setViewStyle(ViewStyle style) { viewStyle.store(static_cast<int>(style)); }
+    float getRangeDb() const { return rangeDb.load(); }
+    void setRangeDb(float newRangeDb); // also clamps the current gain into the new range
+
+    juce::AudioProcessorValueTreeState parameters;
+
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
+    static constexpr const char* kGainId = "gain";
+    static constexpr const char* kInvertId = "invert";
+
+  private:
+    std::atomic<float>* gainDb = nullptr;
+    std::atomic<float>* invert = nullptr;
+
+    std::atomic<float> rangeDb{kDefaultRangeDb};
+    std::atomic<int> viewStyle{static_cast<int>(ViewStyle::knob)};
+
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedGain;
+
+    float computeTargetGain() const;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TrimAudioProcessor)
+};
