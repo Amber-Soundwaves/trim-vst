@@ -6,6 +6,7 @@ namespace
 constexpr double kSmoothingSeconds = 0.02; // 20 ms ramp on every gain change: no clicks
 const juce::Identifier kRangeProp{"rangeDb"};
 const juce::Identifier kViewProp{"viewStyle"};
+const juce::Identifier kUiScaleProp{"uiScale"};
 } // namespace
 
 TrimAudioProcessor::TrimAudioProcessor()
@@ -125,6 +126,7 @@ void TrimAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
     auto state = parameters.copyState();
     state.setProperty(kRangeProp, rangeDb.load(), nullptr);
     state.setProperty(kViewProp, viewStyle.load(), nullptr);
+    state.setProperty(kUiScaleProp, uiScale.load(), nullptr);
 
     if (auto xml = state.createXml())
         copyXmlToBinary(*xml, destData);
@@ -143,6 +145,7 @@ void TrimAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
         rangeDb.store(
             juce::jlimit(kMinRangeDb, kMaxRangeDb, static_cast<float>(state.getProperty(kRangeProp, kDefaultRangeDb))));
         viewStyle.store(juce::jlimit(0, 1, static_cast<int>(state.getProperty(kViewProp, 0))));
+        setUiScale(static_cast<float>(state.getProperty(kUiScaleProp, 1.0f)));
     }
 }
 

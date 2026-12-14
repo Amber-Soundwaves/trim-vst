@@ -10,6 +10,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Configurable view (knob or fader) and range (default ±24 dB, 1–48 dB).
 - Phase invert switch.
 - 20 ms smoothing on gain and polarity changes.
+- Resizable window (corner drag, uniform scaling 75–300 %), size saved with the project.
 
 ### Added (0.1.0)
 

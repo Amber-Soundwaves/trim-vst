@@ -14,6 +14,7 @@ Trim is a utility gain plug-in: one control that adds or removes gain, in dB, wi
 | F3 | Configurable view of the gain control: **knob** (rotary) or **fader** (vertical bar). Default: knob. | Implemented (v0.2.0) |
 | F4 | Configurable range of the control: ± *R* dB, default *R* = 24 dB, settable from 1 to 48 dB in 1 dB steps. | Implemented (v0.2.0) |
 | F5 | Phase invert switch (polarity inversion, multiplies the signal by −1). | Implemented (v0.2.0) |
+| F6 | Resizable window: drag the bottom-right corner; all controls and text scale together (75 %–300 %, fixed aspect ratio). The size is saved with the project. | Implemented (v0.2.0) |
 
 ## Parameters
 
@@ -46,6 +47,7 @@ Configuration (saved with the project, not automatable):
 - Phase invert toggle (Ø).
 - Configuration rows: *View* (Knob / Fader), *Range ± dB* (number with +/− buttons, editable).
 - Bottom line: version, build commit, build date.
+- Resize grip in the bottom-right corner: the whole interface scales uniformly.
 
 ## Non-functional requirements
 
@@ -55,7 +57,7 @@ Configuration (saved with the project, not automatable):
 | N2 | Mono and stereo tracks, any sample rate and buffer size supported by the host. |
 | N3 | No audible glitches: no allocations or locks on the audio thread. |
 | N4 | Passes pluginval at strictness level 5. |
-| N5 | Settings (gain, phase, view, range) are saved and restored with the Cubase project. |
+| N5 | Settings (gain, phase, view, range, window size) are saved and restored with the Cubase project. |
 
 ## Test procedure (in Cubase)
 

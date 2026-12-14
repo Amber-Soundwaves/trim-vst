@@ -28,6 +28,9 @@ class TrimAudioProcessor final : public juce::AudioProcessor
     static constexpr float kDefaultRangeDb = 24.0f;
     static constexpr float kGainStepDb = 0.001f;
 
+    static constexpr float kMinUiScale = 0.75f;
+    static constexpr float kMaxUiScale = 3.0f;
+
     TrimAudioProcessor();
     ~TrimAudioProcessor() override = default;
 
@@ -67,6 +70,8 @@ class TrimAudioProcessor final : public juce::AudioProcessor
     void setViewStyle(ViewStyle style) { viewStyle.store(static_cast<int>(style)); }
     float getRangeDb() const { return rangeDb.load(); }
     void setRangeDb(float newRangeDb); // also clamps the current gain into the new range
+    float getUiScale() const { return uiScale.load(); }
+    void setUiScale(float scale) { uiScale.store(juce::jlimit(kMinUiScale, kMaxUiScale, scale)); }
 
     juce::AudioProcessorValueTreeState parameters;
 
@@ -81,6 +86,7 @@ class TrimAudioProcessor final : public juce::AudioProcessor
 
     std::atomic<float> rangeDb{kDefaultRangeDb};
     std::atomic<int> viewStyle{static_cast<int>(ViewStyle::knob)};
+    std::atomic<float> uiScale{1.0f}; // size of the plug-in window, relative to the base size
 
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedGain;
 

@@ -4,11 +4,9 @@ namespace
 {
 const juce::Colour kBackground{0xff1e1f24};
 const juce::Colour kAccent{0xff4fb3ff};
-constexpr int kWidth = 300;
-constexpr int kHeight = 420;
 } // namespace
 
-TrimAudioProcessorEditor::TrimAudioProcessorEditor(TrimAudioProcessor& p) : AudioProcessorEditor(&p), processor(p)
+TrimPanel::TrimPanel(TrimAudioProcessor& p) : processor(p)
 {
     // --- Gain control ---------------------------------------------------------
     gainSlider.setColour(juce::Slider::rotarySliderFillColourId, kAccent);
@@ -67,16 +65,16 @@ TrimAudioProcessorEditor::TrimAudioProcessorEditor(TrimAudioProcessor& p) : Audi
     applyViewStyle(processor.getViewStyle());
     applyRange(processor.getRangeDb());
 
-    setSize(kWidth, kHeight);
+    setSize(kBaseWidth, kBaseHeight);
     startTimerHz(10);
 }
 
-TrimAudioProcessorEditor::~TrimAudioProcessorEditor()
+TrimPanel::~TrimPanel()
 {
     stopTimer();
 }
 
-void TrimAudioProcessorEditor::applyViewStyle(TrimAudioProcessor::ViewStyle style)
+void TrimPanel::applyViewStyle(TrimAudioProcessor::ViewStyle style)
 {
     shownStyle = style;
     const auto isFader = style == TrimAudioProcessor::ViewStyle::fader;
@@ -87,7 +85,7 @@ void TrimAudioProcessorEditor::applyViewStyle(TrimAudioProcessor::ViewStyle styl
     resized();
 }
 
-void TrimAudioProcessorEditor::applyRange(float rangeDb)
+void TrimPanel::applyRange(float rangeDb)
 {
     shownRange = rangeDb;
     gainSlider.setRange(-rangeDb, rangeDb, TrimAudioProcessor::kGainStepDb);
@@ -97,7 +95,7 @@ void TrimAudioProcessorEditor::applyRange(float rangeDb)
         gainSlider.setValue(p->convertFrom0to1(p->getValue()), juce::dontSendNotification);
 }
 
-void TrimAudioProcessorEditor::timerCallback()
+void TrimPanel::timerCallback()
 {
     if (processor.getViewStyle() != shownStyle)
         applyViewStyle(processor.getViewStyle());
@@ -105,7 +103,7 @@ void TrimAudioProcessorEditor::timerCallback()
         applyRange(processor.getRangeDb());
 }
 
-void TrimAudioProcessorEditor::paint(juce::Graphics& g)
+void TrimPanel::paint(juce::Graphics& g)
 {
     g.fillAll(kBackground);
 
@@ -126,7 +124,7 @@ void TrimAudioProcessorEditor::paint(juce::Graphics& g)
     g.drawText(build, area.removeFromBottom(16), juce::Justification::centredLeft);
 }
 
-void TrimAudioProcessorEditor::resized()
+void TrimPanel::resized()
 {
     auto area = getLocalBounds().reduced(16);
     area.removeFromTop(36);    // title
@@ -152,4 +150,46 @@ void TrimAudioProcessorEditor::resized()
         gainSlider.setBounds(area.withSizeKeepingCentre(120, area.getHeight()));
     else
         gainSlider.setBounds(area.withSizeKeepingCentre(200, juce::jmin(area.getHeight(), 210)));
+}
+
+// --- Window -------------------------------------------------------------------
+
+TrimAudioProcessorEditor::TrimAudioProcessorEditor(TrimAudioProcessor& p)
+    : AudioProcessorEditor(&p), processor(p), panel(p)
+{
+    // Read the saved size first: setResizeLimits() below may resize the window
+    // (and call resized(), which stores the scale) before setSize().
+    const auto savedScale = processor.getUiScale();
+
+    addAndMakeVisible(panel);
+
+    constexpr double baseW = TrimPanel::kBaseWidth;
+    constexpr double baseH = TrimPanel::kBaseHeight;
+
+    // Corner resizer, fixed aspect ratio, limits from the processor.
+    setResizable(true, true);
+    setResizeLimits(juce::roundToInt(baseW * TrimAudioProcessor::kMinUiScale),
+                    juce::roundToInt(baseH * TrimAudioProcessor::kMinUiScale),
+                    juce::roundToInt(baseW * TrimAudioProcessor::kMaxUiScale),
+                    juce::roundToInt(baseH * TrimAudioProcessor::kMaxUiScale));
+    if (auto* c = getConstrainer())
+        c->setFixedAspectRatio(baseW / baseH);
+
+    // Restore the size saved with the project.
+    setSize(juce::roundToInt(baseW * savedScale), juce::roundToInt(baseH * savedScale));
+}
+
+void TrimAudioProcessorEditor::paint(juce::Graphics& g)
+{
+    g.fillAll(kBackground);
+}
+
+void TrimAudioProcessorEditor::resized()
+{
+    if (getWidth() <= 0)
+        return;
+
+    const auto scale = static_cast<float>(getWidth()) / static_cast<float>(TrimPanel::kBaseWidth);
+    panel.setTransform(juce::AffineTransform::scale(scale));
+    processor.setUiScale(scale);
 }
