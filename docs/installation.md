@@ -67,7 +67,7 @@ The build is signed ad-hoc, not notarised by Apple. This is fine for local use o
 1. Start Cubase.
 2. First installation: open *Studio > VST Plug-in Manager*. If Trim is not listed, use the rescan option, or
    check the *Blocklist* section: a plug-in that failed to load is moved there and can be reactivated.
-3. Insert Trim on an audio track: it is in the vendor folder *Enrico Daga*, category *Fx / Tools*.
+3. Insert Trim on an audio track: it is in the vendor folder *Amber Soundwaves*, category *Fx / Tools*.
 4. Open the plug-in window and check the build hash at the bottom: it must match the commit of the nightly
    pre-release.
 

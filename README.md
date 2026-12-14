@@ -1,6 +1,6 @@
 # Trim VST
 
-A VST3 audio plug-in for Cubase (Windows and macOS), developed as a pilot project.
+A VST3 audio plug-in by **Amber Soundwaves** for Cubase (Windows and macOS), developed as a pilot project.
 
 Trim is a utility gain plug-in: one gain control in dB with 0.001 dB resolution (knob or fader, configurable
 range, default ±24 dB) and a phase invert switch. See [docs/requirements.md](docs/requirements.md).
@@ -49,6 +49,8 @@ The plug-in window shows the version and the commit hash of the build, so you ca
 - CI: GitHub Actions, validation with [pluginval](https://github.com/Tracktion/pluginval)
 
 ## Licence
+
+Copyright (c) 2026 Amber Soundwaves.
 
 GNU Affero General Public License v3.0, see [LICENSE](LICENSE).
 JUCE is used under the AGPLv3. VST is a registered trademark of Steinberg Media Technologies GmbH.

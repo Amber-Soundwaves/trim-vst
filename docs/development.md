@@ -39,7 +39,7 @@ Parameters are declared in `TrimAudioProcessor::createParameterLayout()` and man
 `AudioProcessorValueTreeState`. They are automatable in Cubase and saved in the project
 (`getStateInformation` / `setStateInformation`).
 
-Plug-in identity (in `CMakeLists.txt`): manufacturer code `Edag`, plug-in code `Trm1`. **Do not change these
+Plug-in identity (in `CMakeLists.txt`): manufacturer code `Ambr`, plug-in code `Trm1`. **Do not change these
 codes**: Cubase identifies the plug-in by them, and existing projects would no longer find it.
 
 ## Continuous integration
