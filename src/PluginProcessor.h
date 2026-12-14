@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -88,9 +89,25 @@ class TrimAudioProcessor final : public juce::AudioProcessor
     std::atomic<int> viewStyle{static_cast<int>(ViewStyle::knob)};
     std::atomic<float> uiScale{1.0f}; // size of the plug-in window, relative to the base size
 
-    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedGain;
+    // Gain (always > 0), smoothed linearly in dB (multiplicative ramp).
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> smoothedGain;
+
+    // Polarity, per channel: switched at the next zero crossing of the input,
+    // with a short ramp as fallback when no crossing arrives in time.
+    struct PolarityState
+    {
+        float sign = 1.0f;      // current polarity: +1 or -1
+        float prevInput = 0.0f; // previous input sample, for zero-crossing detection
+        int waited = 0;         // samples waited for a zero crossing
+        int rampPos = -1;       // >= 0 while the fallback ramp is running
+    };
+    std::array<PolarityState, 2> polarity{};
+    int zeroCrossTimeoutSamples = 2400;
+    int fallbackRampSamples = 240;
 
     float computeTargetGain() const;
+    float targetSign() const { return invert->load() >= 0.5f ? -1.0f : 1.0f; }
+    float nextPolarityFactor(PolarityState&, float input, float target) const;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TrimAudioProcessor)
 };

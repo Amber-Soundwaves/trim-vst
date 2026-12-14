@@ -36,8 +36,13 @@ Configuration (saved with the project, not automatable):
   therefore has a fixed range of ±48 dB in the host (automation lanes show ±48 dB). The Range setting limits the
   control in the plug-in window; when the range is reduced, the current gain is clamped into the new range. The
   audio processing also clamps the gain to the range.
-- **Smoothing.** Every change of gain or polarity is ramped over 20 ms, to avoid clicks (zipper noise).
-  The polarity switch ramps through zero.
+- **Gain smoothing.** Every gain change is ramped over 20 ms, linearly in dB (multiplicative ramp), to avoid
+  clicks (zipper noise).
+- **Polarity switch at zero crossing.** Any continuous transition from +x to −x passes through zero, which is
+  heard as a short volume dip. Instead, each channel inverts at the next zero crossing of its input, where the
+  samples before and after have opposite signs: the output stays continuous, with no dip and no click.
+  If no crossing arrives within 50 ms (DC, very low frequencies), the channel falls back to a 5 ms ramp through
+  zero. Signals below −100 dBFS are treated as a crossing.
 - **No latency**, no tail.
 
 ## User interface

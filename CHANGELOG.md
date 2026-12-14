@@ -9,7 +9,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Gain control in dB, 0.001 dB resolution, editable value, Shift+drag fine adjustment, double click resets to 0 dB.
 - Configurable view (knob or fader) and range (default ±24 dB, 1–48 dB).
 - Phase invert switch.
-- 20 ms smoothing on gain and polarity changes.
+- 20 ms gain smoothing, linear in dB.
+- Phase invert switches at the next zero crossing of each channel (no volume dip); 5 ms ramp as fallback after 50 ms.
 - Resizable window (corner drag, uniform scaling 75–300 %), size saved with the project.
 
 ### Added (0.1.0)

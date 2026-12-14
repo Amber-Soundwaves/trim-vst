@@ -3,7 +3,10 @@
 
 namespace
 {
-constexpr double kSmoothingSeconds = 0.02; // 20 ms ramp on every gain change: no clicks
+constexpr double kSmoothingSeconds = 0.02;        // 20 ms ramp on every gain change: no clicks
+constexpr double kZeroCrossTimeoutSeconds = 0.05; // max wait for a zero crossing (covers a 20 Hz half period)
+constexpr double kFallbackRampSeconds = 0.005;    // ramp through zero if no crossing arrives
+constexpr float kSilenceThreshold = 1.0e-5f;      // -100 dBFS: treated as a zero crossing
 const juce::Identifier kRangeProp{"rangeDb"};
 const juce::Identifier kViewProp{"viewStyle"};
 const juce::Identifier kUiScaleProp{"uiScale"};
@@ -44,14 +47,60 @@ float TrimAudioProcessor::computeTargetGain() const
 {
     const auto range = rangeDb.load();
     const auto db = juce::jlimit(-range, range, gainDb->load());
-    const auto sign = invert->load() >= 0.5f ? -1.0f : 1.0f;
-    return sign * juce::Decibels::decibelsToGain(db, -1000.0f);
+    return juce::Decibels::decibelsToGain(db, -1000.0f);
 }
 
 void TrimAudioProcessor::prepareToPlay(double sampleRate, int)
 {
     smoothedGain.reset(sampleRate, kSmoothingSeconds);
     smoothedGain.setCurrentAndTargetValue(computeTargetGain());
+
+    zeroCrossTimeoutSamples = juce::jmax(1, juce::roundToInt(sampleRate * kZeroCrossTimeoutSeconds));
+    fallbackRampSamples = juce::jmax(1, juce::roundToInt(sampleRate * kFallbackRampSeconds));
+
+    for (auto& st : polarity)
+        st = PolarityState{targetSign(), 0.0f, 0, -1};
+}
+
+float TrimAudioProcessor::nextPolarityFactor(PolarityState& st, float x, float target) const
+{
+    float factor = st.sign;
+
+    if (st.rampPos >= 0)
+    {
+        // Fallback: linear ramp from sign to -sign.
+        const auto t = static_cast<float>(st.rampPos) / static_cast<float>(fallbackRampSamples);
+        factor = st.sign * (1.0f - 2.0f * t);
+        if (++st.rampPos > fallbackRampSamples)
+        {
+            st.sign = -st.sign;
+            st.rampPos = -1;
+        }
+    }
+    else if (!juce::exactlyEqual(st.sign, target))
+    {
+        // Switch at the zero crossing: the samples before and after have opposite
+        // signs, so after inverting the second one the output stays continuous.
+        const auto crossing = (st.prevInput < 0.0f) != (x < 0.0f) || std::abs(x) < kSilenceThreshold;
+        if (crossing)
+        {
+            st.sign = target;
+            st.waited = 0;
+            factor = st.sign;
+        }
+        else if (++st.waited >= zeroCrossTimeoutSamples)
+        {
+            st.waited = 0;
+            st.rampPos = 0;
+        }
+    }
+    else
+    {
+        st.waited = 0;
+    }
+
+    st.prevInput = x;
+    return factor;
 }
 
 void TrimAudioProcessor::releaseResources() {}
@@ -78,26 +127,43 @@ void TrimAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mi
     for (auto ch = numChannels; ch < getTotalNumOutputChannels(); ++ch)
         buffer.clear(ch, 0, numSamples);
 
+    const auto channelsToProcess = juce::jmin(numChannels, static_cast<int>(polarity.size()));
+    const auto target = targetSign();
     smoothedGain.setTargetValue(computeTargetGain());
 
-    if (smoothedGain.isSmoothing())
+    bool polarityPending = false;
+    for (int ch = 0; ch < channelsToProcess; ++ch)
+        polarityPending |= !juce::exactlyEqual(polarity[(size_t)ch].sign, target) || polarity[(size_t)ch].rampPos >= 0;
+
+    if (smoothedGain.isSmoothing() || polarityPending)
     {
-        // Ramp: the same per-sample gain on every channel. A polarity switch ramps
-        // through zero, so it does not click either.
+        // Per-sample path: gain ramp and/or polarity switch in progress.
         auto* const* channels = buffer.getArrayOfWritePointers();
         for (int i = 0; i < numSamples; ++i)
         {
             const auto g = smoothedGain.getNextValue();
-            for (int ch = 0; ch < numChannels; ++ch)
-                channels[ch][i] *= g;
+            for (int ch = 0; ch < channelsToProcess; ++ch)
+            {
+                const auto x = channels[ch][i];
+                channels[ch][i] = x * g * nextPolarityFactor(polarity[(size_t)ch], x, target);
+            }
         }
     }
     else
     {
+        // Steady state: one multiplication per channel; untouched at 0 dB, no inversion.
         const auto g = smoothedGain.getTargetValue();
-        if (!juce::exactlyEqual(g, 1.0f))
-            for (int ch = 0; ch < numChannels; ++ch)
-                buffer.applyGain(ch, 0, numSamples, g);
+        for (int ch = 0; ch < channelsToProcess; ++ch)
+        {
+            auto& st = polarity[(size_t)ch];
+            st.waited = 0;
+            if (numSamples > 0)
+                st.prevInput = buffer.getSample(ch, numSamples - 1);
+
+            const auto factor = g * st.sign;
+            if (!juce::exactlyEqual(factor, 1.0f))
+                buffer.applyGain(ch, 0, numSamples, factor);
+        }
     }
 }
 
