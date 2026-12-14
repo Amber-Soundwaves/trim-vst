@@ -8,10 +8,10 @@
 # Usage:
 #   bash scripts/install-macos.sh            # download latest nightly
 #   bash scripts/install-macos.sh Trim-macOS.zip
-#   curl -sSL https://raw.githubusercontent.com/enridaga/trim-vst/main/scripts/install-macos.sh | bash
+#   curl -sSL https://raw.githubusercontent.com/amber-soundwaves/trim-vst/main/scripts/install-macos.sh | bash
 set -euo pipefail
 
-REPO="${TRIM_REPO:-enridaga/trim-vst}"
+REPO="${TRIM_REPO:-amber-soundwaves/trim-vst}"
 PLUGIN_NAME="Trim"
 DEST="$HOME/Library/Audio/Plug-Ins/VST3"
 

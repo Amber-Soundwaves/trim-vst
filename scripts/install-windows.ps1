@@ -14,10 +14,10 @@
     powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1
 
 .EXAMPLE
-    irm https://raw.githubusercontent.com/enridaga/trim-vst/main/scripts/install-windows.ps1 | iex
+    irm https://raw.githubusercontent.com/amber-soundwaves/trim-vst/main/scripts/install-windows.ps1 | iex
 #>
 param(
-    [string]$Repo = "enridaga/trim-vst",
+    [string]$Repo = "amber-soundwaves/trim-vst",
     [string]$ZipPath = ""
 )
 

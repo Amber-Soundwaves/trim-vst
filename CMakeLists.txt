@@ -52,7 +52,7 @@ juce_add_plugin(Trim
     PRODUCT_NAME "Trim"
     DESCRIPTION "Precision gain trim with phase invert"
     COMPANY_NAME "Amber Soundwaves"
-    COMPANY_WEBSITE "https://github.com/enridaga/trim-vst"
+    COMPANY_WEBSITE "https://github.com/amber-soundwaves/trim-vst"
     COMPANY_COPYRIGHT "Copyright (c) 2026 Amber Soundwaves"
     BUNDLE_ID "com.ambersoundwaves.trim"
     PLUGIN_MANUFACTURER_CODE Ambr

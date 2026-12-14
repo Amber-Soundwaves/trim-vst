@@ -12,8 +12,8 @@ single **nightly** pre-release:
 
 | Platform | Download |
 |---|---|
-| Windows (x64) | [Trim-Windows.zip](https://github.com/enridaga/trim-vst/releases/download/nightly/Trim-Windows.zip) |
-| macOS (Apple Silicon + Intel) | [Trim-macOS.zip](https://github.com/enridaga/trim-vst/releases/download/nightly/Trim-macOS.zip) |
+| Windows (x64) | [Trim-Windows.zip](https://github.com/amber-soundwaves/trim-vst/releases/download/nightly/Trim-Windows.zip) |
+| macOS (Apple Silicon + Intel) | [Trim-macOS.zip](https://github.com/amber-soundwaves/trim-vst/releases/download/nightly/Trim-macOS.zip) |
 
 ## Quick install
 
@@ -22,13 +22,13 @@ Close Cubase first.
 **Windows** (PowerShell, a UAC prompt will appear):
 
 ```powershell
-irm https://raw.githubusercontent.com/enridaga/trim-vst/main/scripts/install-windows.ps1 | iex
+irm https://raw.githubusercontent.com/amber-soundwaves/trim-vst/main/scripts/install-windows.ps1 | iex
 ```
 
 **macOS** (Terminal):
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/enridaga/trim-vst/main/scripts/install-macos.sh | bash
+curl -sSL https://raw.githubusercontent.com/amber-soundwaves/trim-vst/main/scripts/install-macos.sh | bash
 ```
 
 Manual installation and troubleshooting: [docs/installation.md](docs/installation.md).

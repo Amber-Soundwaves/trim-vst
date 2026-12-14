@@ -16,7 +16,7 @@ Cubase). Writing there requires administrator rights.
 In PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/enridaga/trim-vst/main/scripts/install-windows.ps1 | iex
+irm https://raw.githubusercontent.com/amber-soundwaves/trim-vst/main/scripts/install-windows.ps1 | iex
 ```
 
 or, from a clone of the repository:
@@ -33,7 +33,7 @@ the plug-in is built with the C++ runtime linked statically.
 ### Manually
 
 1. Download `Trim-Windows.zip` from the
-   [nightly pre-release](https://github.com/enridaga/trim-vst/releases/tag/nightly).
+   [nightly pre-release](https://github.com/amber-soundwaves/trim-vst/releases/tag/nightly).
 2. Right click on the zip > *Properties* > tick *Unblock* > *OK*.
 3. Extract it: you get a folder `Trim.vst3`.
 4. Copy `Trim.vst3` into `C:\Program Files\Common Files\VST3\` (replace the old one, if present).
@@ -46,7 +46,7 @@ Install location: `~/Library/Audio/Plug-Ins/VST3/Trim.vst3` (user folder, no adm
 ### With the script
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/enridaga/trim-vst/main/scripts/install-macos.sh | bash
+curl -sSL https://raw.githubusercontent.com/amber-soundwaves/trim-vst/main/scripts/install-macos.sh | bash
 ```
 
 or, from a clone: `bash scripts/install-macos.sh [path/to/Trim-macOS.zip]`.
