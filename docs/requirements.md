@@ -15,6 +15,8 @@ Trim is a utility gain plug-in: one control that adds or removes gain, in dB, wi
 | F4 | Configurable range of the control: ± *R* dB, default *R* = 24 dB, settable from 1 to 48 dB in 1 dB steps. | Implemented (v0.2.0) |
 | F5 | Phase invert switch (polarity inversion, multiplies the signal by −1). | Implemented (v0.2.0) |
 | F6 | Resizable window: drag the bottom-right corner; all controls and text scale together (75 %–300 %, fixed aspect ratio). The size is saved with the project. | Implemented (v0.2.0) |
+| F7 | 64-bit float processing: the same plug-in processes both 32-bit and 64-bit float audio natively (Cubase *Processing Precision* setting), with gain computed in double precision. | Implemented (v0.3.0) |
+| F8 | Selectable skin: **Classic** (default) or **Amber** (warm dark panel, amber accents, monospaced values; knob and fader). Saved with the project. | Implemented (v0.3.0) |
 
 ## Parameters
 
@@ -28,6 +30,7 @@ Configuration (saved with the project, not automatable):
 | Setting | Values | Default |
 |---|---|---|
 | View | Knob, Fader | Knob |
+| Skin | Classic, Amber | Classic |
 | Range | ± 1 … ± 48 dB | ± 24 dB |
 
 ### Design decisions
@@ -43,6 +46,9 @@ Configuration (saved with the project, not automatable):
   samples before and after have opposite signs: the output stays continuous, with no dip and no click.
   If no crossing arrives within 50 ms (DC, very low frequencies), the channel falls back to a 5 ms ramp through
   zero. Signals below −100 dBFS are treated as a crossing.
+- **Exact 0.001 dB grid.** The host parameter is a 32-bit float; before converting to gain, the value is snapped
+  in double precision to the exact 0.001 dB grid. "0.000 dB" is therefore exactly unity gain (bit-transparent),
+  and every step is applied exactly in the 64-bit path.
 - **No latency**, no tail.
 
 ## User interface
@@ -50,7 +56,9 @@ Configuration (saved with the project, not automatable):
 - Gain control, knob or fader, with an editable value box below it (click and type, e.g. `-3.125`).
 - Mouse: drag to change; **Shift + drag** for fine adjustment; mouse wheel; **double click** resets to 0 dB.
 - Phase invert toggle (Ø).
-- Configuration rows: *View* (Knob / Fader), *Range ± dB* (number with +/− buttons, editable).
+- Configuration rows: *View* (Knob / Fader), *Range ± dB*, *Skin* (Classic / Amber).
+  - Classic: drop-down lists, range as a number with +/− buttons.
+  - Amber: plain text values; click View/Skin for a menu, drag the Range value (or double-click to type).
 - Bottom line: version, build commit, build date.
 - Resize grip in the bottom-right corner: the whole interface scales uniformly.
 
@@ -62,7 +70,7 @@ Configuration (saved with the project, not automatable):
 | N2 | Mono and stereo tracks, any sample rate and buffer size supported by the host. |
 | N3 | No audible glitches: no allocations or locks on the audio thread. |
 | N4 | Passes pluginval at strictness level 5. |
-| N5 | Settings (gain, phase, view, range, window size) are saved and restored with the Cubase project. |
+| N5 | Settings (gain, phase, view, range, skin, window size) are saved and restored with the Cubase project. |
 
 ## Test procedure (in Cubase)
 
@@ -73,4 +81,7 @@ Configuration (saved with the project, not automatable):
    +12.000 dB.
 4. **F5** – Duplicate the track, enable Phase invert on one copy: the sum of the two tracks is silent.
 5. **N5** – Save the project with non-default settings, close and reopen: all settings are restored.
-6. **Automation** – Write automation on Gain and Phase Invert, play back: no clicks.
+6. **F7** – Studio Setup > Audio System > Processing Precision: 64 bit float. Trim loads and behaves the same;
+   at 0.000 dB a null test against the dry track is silent.
+7. **F8** – Switch Skin to Amber and back, in both Knob and Fader view: values are kept, all controls work.
+8. **Automation** – Write automation on Gain and Phase Invert, play back: no clicks.

@@ -13,6 +13,7 @@
 
     Configuration (saved in the project, not automatable):
       - view style: knob or fader
+      - skin: classic or amber
       - range: the control spans +/- range dB (default 24, 1..kMaxRangeDb)
 */
 class TrimAudioProcessor final : public juce::AudioProcessor
@@ -22,6 +23,12 @@ class TrimAudioProcessor final : public juce::AudioProcessor
     {
         knob = 0,
         fader = 1
+    };
+
+    enum class Skin
+    {
+        classic = 0,
+        amber = 1
     };
 
     static constexpr float kMaxRangeDb = 48.0f;
@@ -40,9 +47,12 @@ class TrimAudioProcessor final : public juce::AudioProcessor
     void releaseResources() override;
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
 
-    // Real-time audio callback: no allocations, no locks, no I/O in here.
+    // Real-time audio callbacks: no allocations, no locks, no I/O in here.
+    // Both 32-bit and 64-bit float processing are supported natively: the host
+    // (e.g. Cubase with "Processing Precision: 64 bit float") picks the path.
+    bool supportsDoublePrecisionProcessing() const override { return true; }
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
-    using AudioProcessor::processBlock;
+    void processBlock(juce::AudioBuffer<double>&, juce::MidiBuffer&) override;
 
     // Editor
     juce::AudioProcessorEditor* createEditor() override;
@@ -69,6 +79,8 @@ class TrimAudioProcessor final : public juce::AudioProcessor
     // Configuration (message thread)
     ViewStyle getViewStyle() const { return static_cast<ViewStyle>(viewStyle.load()); }
     void setViewStyle(ViewStyle style) { viewStyle.store(static_cast<int>(style)); }
+    Skin getSkin() const { return static_cast<Skin>(skin.load()); }
+    void setSkin(Skin newSkin) { skin.store(static_cast<int>(newSkin)); }
     float getRangeDb() const { return rangeDb.load(); }
     void setRangeDb(float newRangeDb); // also clamps the current gain into the new range
     float getUiScale() const { return uiScale.load(); }
@@ -87,17 +99,19 @@ class TrimAudioProcessor final : public juce::AudioProcessor
 
     std::atomic<float> rangeDb{kDefaultRangeDb};
     std::atomic<int> viewStyle{static_cast<int>(ViewStyle::knob)};
+    std::atomic<int> skin{static_cast<int>(Skin::classic)};
     std::atomic<float> uiScale{1.0f}; // size of the plug-in window, relative to the base size
 
     // Gain (always > 0), smoothed linearly in dB (multiplicative ramp).
-    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> smoothedGain;
+    // Computed in double precision for both processing paths.
+    juce::SmoothedValue<double, juce::ValueSmoothingTypes::Multiplicative> smoothedGain;
 
     // Polarity, per channel: switched at the next zero crossing of the input,
     // with a short ramp as fallback when no crossing arrives in time.
     struct PolarityState
     {
-        float sign = 1.0f;      // current polarity: +1 or -1
-        float prevInput = 0.0f; // previous input sample, for zero-crossing detection
+        double sign = 1.0;      // current polarity: +1 or -1
+        double prevInput = 0.0; // previous input sample, for zero-crossing detection
         int waited = 0;         // samples waited for a zero crossing
         int rampPos = -1;       // >= 0 while the fallback ramp is running
     };
@@ -105,9 +119,12 @@ class TrimAudioProcessor final : public juce::AudioProcessor
     int zeroCrossTimeoutSamples = 2400;
     int fallbackRampSamples = 240;
 
-    float computeTargetGain() const;
-    float targetSign() const { return invert->load() >= 0.5f ? -1.0f : 1.0f; }
-    float nextPolarityFactor(PolarityState&, float input, float target) const;
+    double computeTargetGain() const;
+    double targetSign() const { return invert->load() >= 0.5f ? -1.0 : 1.0; }
+    double nextPolarityFactor(PolarityState&, double input, double target) const;
+
+    // Shared implementation of the float and double callbacks.
+    template <typename SampleType> void processSamples(juce::AudioBuffer<SampleType>&);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TrimAudioProcessor)
 };

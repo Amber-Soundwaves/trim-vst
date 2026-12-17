@@ -6,9 +6,10 @@ namespace
 constexpr double kSmoothingSeconds = 0.02;        // 20 ms ramp on every gain change: no clicks
 constexpr double kZeroCrossTimeoutSeconds = 0.05; // max wait for a zero crossing (covers a 20 Hz half period)
 constexpr double kFallbackRampSeconds = 0.005;    // ramp through zero if no crossing arrives
-constexpr float kSilenceThreshold = 1.0e-5f;      // -100 dBFS: treated as a zero crossing
+constexpr double kSilenceThreshold = 1.0e-5;      // -100 dBFS: treated as a zero crossing
 const juce::Identifier kRangeProp{"rangeDb"};
 const juce::Identifier kViewProp{"viewStyle"};
+const juce::Identifier kSkinProp{"skin"};
 const juce::Identifier kUiScaleProp{"uiScale"};
 } // namespace
 
@@ -26,7 +27,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout TrimAudioProcessor::createPa
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
 
-    auto gainToText = [](float value, int) { return juce::String(value, 3) + " dB"; };
+    auto gainToText = [](float value, int)
+    { return juce::String::formatted("%+.3f dB", std::abs(value) < 0.0005f ? 0.0 : static_cast<double>(value)); };
     auto textToGain = [](const juce::String& text)
     { return text.retainCharacters("-+.,0123456789").replaceCharacter(',', '.').getFloatValue(); };
 
@@ -43,11 +45,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout TrimAudioProcessor::createPa
     return layout;
 }
 
-float TrimAudioProcessor::computeTargetGain() const
+double TrimAudioProcessor::computeTargetGain() const
 {
-    const auto range = rangeDb.load();
-    const auto db = juce::jlimit(-range, range, gainDb->load());
-    return juce::Decibels::decibelsToGain(db, -1000.0f);
+    const auto range = static_cast<double>(rangeDb.load());
+    // The host parameter is a float: snap it to the exact 0.001 dB grid in double,
+    // so that e.g. "0.000" is exactly 0 dB (bit-transparent) and not ~2e-6 dB.
+    const auto snapped = std::round(static_cast<double>(gainDb->load()) * 1000.0) / 1000.0;
+    const auto db = juce::jlimit(-range, range, snapped);
+    return juce::Decibels::decibelsToGain(db, -1000.0);
 }
 
 void TrimAudioProcessor::prepareToPlay(double sampleRate, int)
@@ -59,18 +64,18 @@ void TrimAudioProcessor::prepareToPlay(double sampleRate, int)
     fallbackRampSamples = juce::jmax(1, juce::roundToInt(sampleRate * kFallbackRampSeconds));
 
     for (auto& st : polarity)
-        st = PolarityState{targetSign(), 0.0f, 0, -1};
+        st = PolarityState{targetSign(), 0.0, 0, -1};
 }
 
-float TrimAudioProcessor::nextPolarityFactor(PolarityState& st, float x, float target) const
+double TrimAudioProcessor::nextPolarityFactor(PolarityState& st, double x, double target) const
 {
-    float factor = st.sign;
+    double factor = st.sign;
 
     if (st.rampPos >= 0)
     {
         // Fallback: linear ramp from sign to -sign.
-        const auto t = static_cast<float>(st.rampPos) / static_cast<float>(fallbackRampSamples);
-        factor = st.sign * (1.0f - 2.0f * t);
+        const auto t = static_cast<double>(st.rampPos) / static_cast<double>(fallbackRampSamples);
+        factor = st.sign * (1.0 - 2.0 * t);
         if (++st.rampPos > fallbackRampSamples)
         {
             st.sign = -st.sign;
@@ -81,7 +86,7 @@ float TrimAudioProcessor::nextPolarityFactor(PolarityState& st, float x, float t
     {
         // Switch at the zero crossing: the samples before and after have opposite
         // signs, so after inverting the second one the output stays continuous.
-        const auto crossing = (st.prevInput < 0.0f) != (x < 0.0f) || std::abs(x) < kSilenceThreshold;
+        const auto crossing = (st.prevInput < 0.0) != (x < 0.0) || std::abs(x) < kSilenceThreshold;
         if (crossing)
         {
             st.sign = target;
@@ -118,6 +123,16 @@ bool TrimAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) cons
 
 void TrimAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
+    processSamples(buffer);
+}
+
+void TrimAudioProcessor::processBlock(juce::AudioBuffer<double>& buffer, juce::MidiBuffer&)
+{
+    processSamples(buffer);
+}
+
+template <typename SampleType> void TrimAudioProcessor::processSamples(juce::AudioBuffer<SampleType>& buffer)
+{
     juce::ScopedNoDenormals noDenormals;
 
     const auto numSamples = buffer.getNumSamples();
@@ -144,8 +159,8 @@ void TrimAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mi
             const auto g = smoothedGain.getNextValue();
             for (int ch = 0; ch < channelsToProcess; ++ch)
             {
-                const auto x = channels[ch][i];
-                channels[ch][i] = x * g * nextPolarityFactor(polarity[(size_t)ch], x, target);
+                const auto x = static_cast<double>(channels[ch][i]);
+                channels[ch][i] = static_cast<SampleType>(x * g * nextPolarityFactor(polarity[(size_t)ch], x, target));
             }
         }
     }
@@ -158,11 +173,11 @@ void TrimAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mi
             auto& st = polarity[(size_t)ch];
             st.waited = 0;
             if (numSamples > 0)
-                st.prevInput = buffer.getSample(ch, numSamples - 1);
+                st.prevInput = static_cast<double>(buffer.getSample(ch, numSamples - 1));
 
             const auto factor = g * st.sign;
-            if (!juce::exactlyEqual(factor, 1.0f))
-                buffer.applyGain(ch, 0, numSamples, factor);
+            if (!juce::exactlyEqual(factor, 1.0))
+                buffer.applyGain(ch, 0, numSamples, static_cast<SampleType>(factor));
         }
     }
 }
@@ -192,6 +207,7 @@ void TrimAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
     auto state = parameters.copyState();
     state.setProperty(kRangeProp, rangeDb.load(), nullptr);
     state.setProperty(kViewProp, viewStyle.load(), nullptr);
+    state.setProperty(kSkinProp, skin.load(), nullptr);
     state.setProperty(kUiScaleProp, uiScale.load(), nullptr);
 
     if (auto xml = state.createXml())
@@ -211,6 +227,7 @@ void TrimAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
         rangeDb.store(
             juce::jlimit(kMinRangeDb, kMaxRangeDb, static_cast<float>(state.getProperty(kRangeProp, kDefaultRangeDb))));
         viewStyle.store(juce::jlimit(0, 1, static_cast<int>(state.getProperty(kViewProp, 0))));
+        skin.store(juce::jlimit(0, 1, static_cast<int>(state.getProperty(kSkinProp, 0))));
         setUiScale(static_cast<float>(state.getProperty(kUiScaleProp, 1.0f)));
     }
 }

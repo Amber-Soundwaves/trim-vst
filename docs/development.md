@@ -15,7 +15,8 @@ trim-vst/
 ├── CMakeLists.txt              # build definition (JUCE fetched at configure time)
 ├── src/
 │   ├── PluginProcessor.h/.cpp  # audio processing, parameters, state
-│   └── PluginEditor.h/.cpp     # plug-in window
+│   ├── PluginEditor.h/.cpp     # plug-in window (panel, layouts per skin, resizing)
+│   └── AmberLookAndFeel.h/.cpp # drawing of the Amber skin
 ├── scripts/
 │   ├── install-windows.ps1     # download + install nightly on Windows
 │   └── install-macos.sh        # download + install nightly on macOS
