@@ -1,7 +1,10 @@
 # Installation
 
-The plug-in is distributed as a `Trim.vst3` bundle inside a zip file, taken from the **nightly** pre-release on
-GitHub. This pre-release is replaced at every commit on `main`, so it always contains the latest build.
+The plug-in is distributed as a `Trim.vst3` bundle inside a zip file, on the GitHub
+[Releases](https://github.com/amber-soundwaves/trim-vst/releases) page:
+
+- **Stable release** – the latest version tagged `vX.Y.Z`. This is what the scripts install by default.
+- **Nightly build** – the `nightly` pre-release, replaced at every commit on `main`. For testing.
 
 **Always close Cubase before installing or updating.** On Windows the plug-in file is locked while Cubase is
 running, and Cubase does not reload a plug-in that is already loaded.
@@ -27,13 +30,21 @@ powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1
 powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1 -ZipPath C:\path\to\Trim-Windows.zip
 ```
 
+Nightly build instead of the stable release:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1 -Nightly
+# or, without a clone:
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/amber-soundwaves/trim-vst/main/scripts/install-windows.ps1))) -Nightly
+```
+
 The script downloads the zip, unblocks it, and copies the plug-in (UAC prompt). No other software is needed:
 the plug-in is built with the C++ runtime linked statically.
 
 ### Manually
 
 1. Download `Trim-Windows.zip` from the
-   [nightly pre-release](https://github.com/amber-soundwaves/trim-vst/releases/tag/nightly).
+   [latest release](https://github.com/amber-soundwaves/trim-vst/releases/latest) (or from the nightly pre-release).
 2. Right click on the zip > *Properties* > tick *Unblock* > *OK*.
 3. Extract it: you get a folder `Trim.vst3`.
 4. Copy `Trim.vst3` into `C:\Program Files\Common Files\VST3\` (replace the old one, if present).
@@ -51,9 +62,11 @@ curl -sSL https://raw.githubusercontent.com/amber-soundwaves/trim-vst/main/scrip
 
 or, from a clone: `bash scripts/install-macos.sh [path/to/Trim-macOS.zip]`.
 
+Nightly build: add `--nightly` (`... | bash -s -- --nightly` with the one-line command).
+
 ### Manually
 
-1. Download `Trim-macOS.zip` from the nightly pre-release and extract it.
+1. Download `Trim-macOS.zip` from the [latest release](https://github.com/amber-soundwaves/trim-vst/releases/latest) and extract it.
 2. Copy `Trim.vst3` into `~/Library/Audio/Plug-Ins/VST3/`.
 3. Remove the quarantine flag set by the browser:
    ```bash
@@ -68,8 +81,8 @@ The build is signed ad-hoc, not notarised by Apple. This is fine for local use o
 2. First installation: open *Studio > VST Plug-in Manager*. If Trim is not listed, use the rescan option, or
    check the *Blocklist* section: a plug-in that failed to load is moved there and can be reactivated.
 3. Insert Trim on an audio track: it is in the vendor folder *Amber Soundwaves*, category *Fx / Tools*.
-4. Open the plug-in window and check the build hash at the bottom: it must match the commit of the nightly
-   pre-release.
+4. Open the plug-in window and check the build hash at the bottom: together with the version, it tells you
+   exactly which build is loaded.
 
 ## Troubleshooting
 

@@ -7,13 +7,17 @@ range, default ±24 dB) and a phase invert switch. See [docs/requirements.md](do
 
 ## Download
 
-Every commit on `main` is built automatically by GitHub Actions. The latest build is always available in the
-single **nightly** pre-release:
+**Stable release** (recommended):
 
 | Platform | Download |
 |---|---|
-| Windows (x64) | [Trim-Windows.zip](https://github.com/amber-soundwaves/trim-vst/releases/download/nightly/Trim-Windows.zip) |
-| macOS (Apple Silicon + Intel) | [Trim-macOS.zip](https://github.com/amber-soundwaves/trim-vst/releases/download/nightly/Trim-macOS.zip) |
+| Windows (x64) | [Trim-Windows.zip](https://github.com/amber-soundwaves/trim-vst/releases/latest/download/Trim-Windows.zip) |
+| macOS (Apple Silicon + Intel) | [Trim-macOS.zip](https://github.com/amber-soundwaves/trim-vst/releases/latest/download/Trim-macOS.zip) |
+
+All versions and release notes: [Releases](https://github.com/amber-soundwaves/trim-vst/releases).
+
+**Nightly build**: every commit on `main` is built by GitHub Actions and published as the single
+[nightly](https://github.com/amber-soundwaves/trim-vst/releases/tag/nightly) pre-release. Use it to test changes before the next release.
 
 ## Quick install
 
@@ -31,6 +35,7 @@ irm https://raw.githubusercontent.com/amber-soundwaves/trim-vst/main/scripts/ins
 curl -sSL https://raw.githubusercontent.com/amber-soundwaves/trim-vst/main/scripts/install-macos.sh | bash
 ```
 
+These commands install the latest stable release. For the nightly build, see [docs/installation.md](docs/installation.md).
 Manual installation and troubleshooting: [docs/installation.md](docs/installation.md).
 
 The plug-in window shows the version and the commit hash of the build, so you can check which build Cubase loaded.

@@ -4,11 +4,16 @@ name: CI
 #   1. check     - code formatting (clang-format)
 #   2. build     - compile the VST3 on Windows and macOS, validate it with pluginval
 #   3. nightly   - replace the single "nightly" pre-release with the new builds
+# On a version tag (vX.Y.Z):
+#   1. check     - also verifies that the tag matches the version in CMakeLists.txt
+#   2. build     - as above
+#   3. release   - publishes a stable GitHub Release, notes taken from CHANGELOG.md
 # Pull requests run steps 1 and 2 only.
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -38,6 +43,14 @@ jobs:
         run: |
           clang-format --version
           find src -name '*.h' -o -name '*.cpp' | xargs clang-format --dry-run --Werror
+
+      - name: Check that the tag matches the project version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VERSION=$(sed -n 's/^project(TrimVST VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          echo "Tag: ${GITHUB_REF_NAME}, CMake version: ${VERSION}"
+          [ "${GITHUB_REF_NAME}" = "v${VERSION}" ] || { echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${VERSION} in CMakeLists.txt"; exit 1; }
+          grep -q "^## \[${VERSION}\]" CHANGELOG.md || { echo "::error::No section for ${VERSION} in CHANGELOG.md"; exit 1; }
 
   build:
     name: Build (${{ matrix.platform }})
@@ -137,3 +150,39 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Nightly build (${SHORT})" \
             --notes "$NOTES"
+
+  release:
+    name: Publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        run: cd dist && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Release notes from CHANGELOG.md
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v head="## [${VERSION}]" 'index($0, head) == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          printf '\n---\nInstallation: see [docs/installation.md](https://github.com/%s/blob/%s/docs/installation.md).\n' "$GH_REPO" "$GITHUB_REF_NAME" >> notes.md
+          cat notes.md
+
+      - name: Create the release
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS.txt \
+            --verify-tag \
+            --latest \
+            --title "Trim ${GITHUB_REF_NAME}" \
+            --notes-file notes.md

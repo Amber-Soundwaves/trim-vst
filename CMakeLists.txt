@@ -11,7 +11,7 @@ endif()
 # Visual C++ Redistributable on the target machine.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(TrimVST VERSION 0.3.0 LANGUAGES C CXX)
+project(TrimVST VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

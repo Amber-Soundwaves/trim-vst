@@ -1,10 +1,11 @@
 <#
 .SYNOPSIS
-    Installs the latest nightly build of the Trim VST3 plug-in on Windows.
+    Installs the Trim VST3 plug-in on Windows (latest stable release, or nightly build).
 
 .DESCRIPTION
-    Downloads Trim-Windows.zip from the "nightly" pre-release on GitHub (or uses
-    a local zip given with -ZipPath), and copies Trim.vst3 into
+    Downloads Trim-Windows.zip from the latest stable release on GitHub (or from
+    the "nightly" pre-release with -Nightly, or uses a local zip given with
+    -ZipPath), and copies Trim.vst3 into
     C:\Program Files\Common Files\VST3. Writing there requires administrator
     rights: Windows will show a UAC prompt.
 
@@ -14,11 +15,18 @@
     powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1
 
 .EXAMPLE
+    powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1 -Nightly
+
+.EXAMPLE
     irm https://raw.githubusercontent.com/amber-soundwaves/trim-vst/main/scripts/install-windows.ps1 | iex
+
+.EXAMPLE
+    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/amber-soundwaves/trim-vst/main/scripts/install-windows.ps1))) -Nightly
 #>
 param(
     [string]$Repo = "amber-soundwaves/trim-vst",
-    [string]$ZipPath = ""
+    [string]$ZipPath = "",
+    [switch]$Nightly
 )
 
 $ErrorActionPreference = "Stop"
@@ -34,7 +42,8 @@ if (Test-Path $work) { Remove-Item -Recurse -Force $work }
 New-Item -ItemType Directory -Path $work | Out-Null
 
 if ($ZipPath -eq "") {
-    $url = "https://github.com/$Repo/releases/download/nightly/$PluginName-Windows.zip"
+    $channel = if ($Nightly) { "download/nightly" } else { "latest/download" }
+    $url = "https://github.com/$Repo/releases/$channel/$PluginName-Windows.zip"
     $ZipPath = Join-Path $work "$PluginName-Windows.zip"
     Write-Host "Downloading $url"
     Invoke-WebRequest -Uri $url -OutFile $ZipPath -UseBasicParsing

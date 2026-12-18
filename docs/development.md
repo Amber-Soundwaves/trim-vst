@@ -52,17 +52,37 @@ codes**: Cubase identifies the plug-in by them, and existing projects would no l
 | `check` | Ubuntu | `clang-format` check of `src/` (pinned version, see `CLANG_FORMAT_VERSION`) |
 | `build` | Windows, macOS | CMake build (Release), ad-hoc signing on macOS, validation with pluginval (strictness 5), zip |
 | `nightly` | Ubuntu | push on `main` only: deletes the previous `nightly` pre-release and tag, creates a new one with both zips |
+| `release` | Ubuntu | tag `vX.Y.Z` only: publishes the stable GitHub Release (see below) |
 
 There is always exactly one pre-release, named `nightly`, pointing to the latest successful commit on `main`.
 If the build or the validation fails, the previous nightly stays in place.
 
 Build artefacts of every run (also pull requests) are kept for 14 days in the *Actions* tab.
 
-## Versioning
+## Versioning and releases
 
-- The version is set in `project(TrimVST VERSION x.y.z)` in `CMakeLists.txt`.
+- Versions follow [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`. The version is set in
+  `project(TrimVST VERSION x.y.z)` in `CMakeLists.txt`.
 - The build commit (`TRIM_GIT_SHA`) and date are compiled in and shown in the plug-in window.
-- For a stable version: update `CHANGELOG.md`, bump the version, tag `vX.Y.Z` and create a regular release.
+- **Compatibility rule:** never change the plug-in codes (`Ambr`, `Trm1`), the parameter IDs (`gain`, `invert`)
+  or the ±48 dB parameter range in a 1.x version: existing Cubase projects depend on them.
+
+### Making a release
+
+1. Update `CHANGELOG.md`: move the items from `[Unreleased]` to a new `## [X.Y.Z] - YYYY-MM-DD` section.
+2. Set the same version in `CMakeLists.txt`.
+3. Commit and push to `main`, and wait for the CI to pass (the nightly is updated).
+4. Tag and push the tag:
+   ```bash
+   git tag -a vX.Y.Z -m "Trim vX.Y.Z"
+   git push origin vX.Y.Z
+   ```
+5. The CI checks that the tag matches the version and that `CHANGELOG.md` has a section for it, builds and
+   validates both platforms, and publishes the GitHub Release with `Trim-Windows.zip`, `Trim-macOS.zip`,
+   `SHA256SUMS.txt` and the CHANGELOG section as release notes. The release is marked as *latest*, so the
+   `releases/latest/download/...` links and the install scripts point to it.
+
+If the tag is wrong, delete it (`git push origin :refs/tags/vX.Y.Z`, `git tag -d vX.Y.Z`), fix, and tag again.
 
 ## Code style
 
